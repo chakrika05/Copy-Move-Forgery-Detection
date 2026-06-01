@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Detect copy-move forgery in images using advanced computer vision techniques">
+    <title>Copy-Move Forgery Detection - Analyze Images</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="background-overlay"></div>
+    
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="header-title">🔍 Copy-Move Forgery Detection</h1>
+                <p class="header-subtitle">Advanced Image Forensics Analysis</p>
+                <p class="header-description">Detect manipulated regions in images using BRISK keypoint matching and blob analysis</p>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="card upload-card">
+                <div class="card-header">
+                    <h2>📤 Upload Image</h2>
+                    <p class="card-description">Select an image to analyze for copy-move forgery patterns</p>
+                </div>
+                
+                <form id="uploadForm" method="POST" enctype="multipart/form-data" class="form">
+                    <div class="file-upload-wrapper">
+                        <input type="file" name="file" id="file" accept=".png,.jpg,.jpeg,.PNG,.JPG,.JPEG" required>
+                        <label for="file" class="file-label">
+                            <div class="file-icon">📁</div>
+                            <div class="file-text">
+                                <span class="file-primary">Click to choose image or drag & drop</span>
+                                <span class="file-secondary">PNG, JPG, JPEG • Max 16MB</span>
+                            </div>
+                        </label>
+                        <span class="file-name" id="fileName">No file chosen</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <span class="btn-icon">⚙️</span> Start Analysis
+                    </button>
+                </form>
+
+                <!-- Loading Spinner -->
+                <div id="loadingSpinner" class="loading-spinner hidden">
+                    <div class="spinner"></div>
+                    <p>Analyzing image... This may take a moment.</p>
+                </div>
+
+                <!-- Info Messages -->
+                {% if error %}
+                <div class="alert alert-error">
+                    <span class="alert-icon">❌</span>
+                    <div class="alert-content">
+                        <strong>Error:</strong> {{ error }}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if success %}
+                <div class="alert alert-success">
+                    <span class="alert-icon">✅</span>
+                    <div class="alert-content">
+                        <strong>Success!</strong> {{ message }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Suggestion Box -->
+                <div class="suggestion-box">
+                    <div class="suggestion-icon">💡</div>
+                    <div class="suggestion-content">
+                        <strong>Tip for Best Results:</strong>
+                        <ul>
+                            <li>Use high-quality, clear images</li>
+                            <li>Images with repeated patterns work best</li>
+                            <li>Natural photos are easier to analyze than graphics</li>
+                            <li>Avoid very small or extremely large images</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            {% if original and output %}
+            <section class="card result-card">
+                <div class="card-header">
+                    <h2>🎯 Detection Results</h2>
+                    <p class="card-description">Original image vs. Analysis with detected regions marked</p>
+                </div>
+
+                <div class="comparison-container">
+                    <div class="image-container original-image">
+                        <div class="image-header">
+                            <h3>Original Image</h3>
+                        </div>
+                        <img src="{{ original }}" alt="Original Uploaded Image" loading="lazy">
+                        <p class="image-description">Your uploaded image before analysis</p>
+                    </div>
+
+                    <div class="comparison-arrow">→</div>
+
+                    <div class="image-container output-image">
+                        <div class="image-header">
+                            <h3>Detected Forgery Analysis</h3>
+                        </div>
+                        <img src="{{ output }}" alt="Analysis with Marked Forgery Regions" loading="lazy">
+                        <p class="image-description">Image with detected regions marked</p>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="analysis-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: rgb(255, 0, 0);"></div>
+                        <span><strong>Red Circles:</strong> Detected blob regions (areas of interest)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: rgb(50, 200, 50);"></div>
+                        <span><strong>Green Lines:</strong> Matched keypoints indicating potential forgery</span>
+                    </div>
+                </div>
+
+                <!-- Explanation -->
+                <div class="explanation-box">
+                    <h3>📊 What Does This Mean?</h3>
+                    <p>
+                        The analysis marks potential copy-move forgery regions:
+                    </p>
+                    <ul>
+                        <li><strong>Red circles</strong> show areas where the algorithm detected blob-like features</li>
+                        <li><strong>Green lines</strong> connect matching keypoints between regions, indicating copied content</li>
+                        <li>More green lines = stronger evidence of forgery</li>
+                        <li>Few or no matches = image appears authentic</li>
+                    </ul>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- Project Information -->
+            <section class="card info-card">
+                <div class="card-header">
+                    <h2>ℹ️ About Copy-Move Forgery Detection</h2>
+                    <p class="card-description">Understanding image forensics and detection techniques</p>
+                </div>
+
+                <div class="info-content">
+                    <h3>What is Copy-Move Forgery?</h3>
+                    <p>
+                        Copy-move forgery is a common image manipulation technique where a portion of an image is copied and pasted 
+                        elsewhere to hide, duplicate, or alter content. It's one of the most prevalent types of image tampering.
+                    </p>
+
+                    <h3>How This Tool Works</h3>
+                    <div class="process-grid">
+                        <div class="process-step">
+                            <div class="step-number">1</div>
+                            <h4>Edge Enhancement</h4>
+                            <p>Sobel operator enhances edges for better feature detection</p>
+                        </div>
+                        <div class="process-step">
+                            <div class="step-number">2</div>
+                            <h4>Blob Detection</h4>
+                            <p>Difference of Gaussians (DoG) identifies regions of interest</p>
+                        </div>
+                        <div class="process-step">
+                            <div class="step-number">3</div>
+                            <h4>Feature Extraction</h4>
+                            <p>BRISK detects and extracts robust local features</p>
+                        </div>
+                        <div class="process-step">
+                            <div class="step-number">4</div>
+                            <h4>Keypoint Matching</h4>
+                            <p>Matches features between regions using descriptor matching</p>
+                        </div>
+                    </div>
+
+                    <h3>Technology Stack</h3>
+                    <ul class="tech-list">
+                        <li><strong>Flask:</strong> Web framework for easy deployment</li>
+                        <li><strong>OpenCV:</strong> Computer vision library for image processing</li>
+                        <li><strong>scikit-image:</strong> Advanced image processing algorithms</li>
+                        <li><strong>NumPy/SciPy:</strong> Numerical computing and scientific operations</li>
+                    </ul>
+
+                    <h3>⚠️ Important Notes</h3>
+                    <div class="warning-box">
+                        <ul>
+                            <li>This is a detection tool, not a proof of forgery. Results should be verified by experts.</li>
+                            <li>False positives may occur with images containing repetitive patterns.</li>
+                            <li>Some sophisticated forgery techniques may not be detected.</li>
+                            <li>Image quality affects detection accuracy.</li>
+                        </ul>
+                    </div>
+
+                    <h3>🎓 Use Cases</h3>
+                    <ul class="use-cases">
+                        <li>Digital forensics and image authentication</li>
+                        <li>Journalism and media verification</li>
+                        <li>Insurance fraud detection</li>
+                        <li>Academic research and publication verification</li>
+                        <li>Social media content verification</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- FAQ Section -->
+            <section class="card faq-card">
+                <div class="card-header">
+                    <h2>❓ Frequently Asked Questions</h2>
+                </div>
+
+                <div class="faq-items">
+                    <div class="faq-item">
+                        <input type="checkbox" id="faq1" class="faq-toggle">
+                        <label for="faq1" class="faq-question">How long does analysis take?</label>
+                        <div class="faq-answer">
+                            Analysis typically takes 5-30 seconds depending on image size and complexity. Very large images 
+                            are automatically resized for faster processing.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <input type="checkbox" id="faq2" class="faq-toggle">
+                        <label for="faq2" class="faq-question">What image formats are supported?</label>
+                        <div class="faq-answer">
+                            PNG, JPG, and JPEG formats are supported. Maximum file size is 16MB. Images are automatically 
+                            resized if they exceed 1600x1200 pixels.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <input type="checkbox" id="faq3" class="faq-toggle">
+                        <label for="faq3" class="faq-question">Is my image data private?</label>
+                        <div class="faq-answer">
+                            Images are processed server-side and stored temporarily. Personal deployment ensures full privacy. 
+                            Do not upload sensitive information.
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <input type="checkbox" id="faq4" class="faq-toggle">
+                        <label for="faq4" class="faq-question">Can I use this commercially?</label>
+                        <div class="faq-answer">
+                            This tool is provided for research and educational purposes. Verify results with professional 
+                            forensic experts before making legal decisions.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🔬 Copy-Move Forgery Detection © 2024 | Advanced Computer Vision Research</p>
+            <p class="footer-note">For research and educational purposes</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // File input handling
+        const fileInput = document.getElementById('file');
+        const fileLabel = document.querySelector('.file-label');
+        const fileName = document.getElementById('fileName');
+        const uploadForm = document.getElementById('uploadForm');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+
+        // Drag and drop
+        fileLabel.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileLabel.style.backgroundColor = 'rgba(52, 152, 219, 0.1)';
+        });
+
+        fileLabel.addEventListener('dragleave', () => {
+            fileLabel.style.backgroundColor = '';
+        });
+
+        fileLabel.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileLabel.style.backgroundColor = '';
+            fileInput.files = e.dataTransfer.files;
+            updateFileName();
+        });
+
+        // File selection
+        fileInput.addEventListener('change', updateFileName);
+
+        function updateFileName() {
+            const file = fileInput.files[0];
+            if (file) {
+                fileName.textContent = file.name;
+                // Validate file
+                if (!['image/png', 'image/jpeg'].includes(file.type)) {
+                    alert('Please select a valid image file (PNG or JPEG)');
+                    fileInput.value = '';
+                    fileName.textContent = 'No file chosen';
+                    return;
+                }
+                if (file.size > 16 * 1024 * 1024) {
+                    alert('File is too large. Maximum size is 16MB.');
+                    fileInput.value = '';
+                    fileName.textContent = 'No file chosen';
+                    return;
+                }
+            } else {
+                fileName.textContent = 'No file chosen';
+            }
+        }
+
+        // Form submission with loading indicator
+        uploadForm.addEventListener('submit', (e) => {
+            if (fileInput.files.length === 0) {
+                e.preventDefault();
+                alert('Please select an image file');
+            } else {
+                loadingSpinner.classList.remove('hidden');
+            }
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href'))?.scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>
